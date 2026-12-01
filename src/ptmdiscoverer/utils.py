@@ -43,7 +43,7 @@ def extract_delta_masses(
         3. Filter: (a) zero missed cleavages, (b) Probability > min_probability,
            (c) Protein.ID matches target.
         4. Keep rows with Delta.Mass > min_delta_mass.
-        5. Localization confidence filters: Number.Best.Positions == 1 AND
+        5. Localization confidence filters first position used:
            Ions.Best.Position >= Ions.Second.Best.Position AND
            Score.Best.Position > Score.Second.Best.Position.
         6. Round Delta.Mass to 3 decimals, sort for determinism, drop duplicates,
@@ -53,9 +53,9 @@ def extract_delta_masses(
     Returns:
         DataFrame (possibly empty) with curated modification events.
 
-    Limitations / Gotchas:
-        * Only the FIRST numeric token in Best.Positions is used (multi-site strings like
-          "3,7 (S,T)" are simplified to 3).
+    Limitations / Gotchas:          
+        * For multi-site rows (Number.Best.Positions > 1), the FIRST numeric token in
+            Best.Positions is used as the representative site (e.g. "T13;T14;N15" → 13).
         * Does not disambiguate peptides occurring multiple times in a protein; relies on
           MSFragger's Protein.Start to reflect the chosen mapping.
         * Silent (now warned) skips occur for missing psm.tsv files per run.
@@ -112,15 +112,15 @@ def extract_delta_masses(
     # Track localization pruning for transparency
     before_loc = len(modified)
     loc_mask = (
-        (modified["Number.Best.Positions"] == 1)
-        & (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"])
+        (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"])
         & (modified["Score.Best.Position"] > modified["Score.Second.Best.Position"])
     )
     pruned = before_loc - int(loc_mask.sum())
     modified = modified[loc_mask]
+    modified["Best.Positions"] = modified["Best.Positions"].astype(str).str.split(";").str[0].str.strip()
     if pruned > 0:
         logger.warning(
-            "extract_delta_masses: pruned %d row(s) due to multi-site or weaker localization (protein %s)",
+            "extract_delta_masses: pruned %d row(s) due to weaker localization (protein %s)",
             pruned,
             protein_id,
         )
