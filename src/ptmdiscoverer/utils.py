@@ -53,7 +53,7 @@ def extract_delta_masses(
     Returns:
         DataFrame (possibly empty) with curated modification events.
 
-    Limitations / Gotchas:          
+    Limitations / Gotchas:
         * For multi-site rows (Number.Best.Positions > 1), the FIRST numeric token in
             Best.Positions is used as the representative site (e.g. "T13;T14;N15" → 13).
         * Does not disambiguate peptides occurring multiple times in a protein; relies on
