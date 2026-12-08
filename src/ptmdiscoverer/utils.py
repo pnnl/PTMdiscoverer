@@ -111,9 +111,8 @@ def extract_delta_masses(
     modified = psms[psms["Delta.Mass"] > min_delta_mass]
     # Track localization pruning for transparency
     before_loc = len(modified)
-    loc_mask = (
-        (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"])
-        & (modified["Score.Best.Position"] > modified["Score.Second.Best.Position"])
+    loc_mask = (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"]) & (
+        modified["Score.Best.Position"] > modified["Score.Second.Best.Position"]
     )
     pruned = before_loc - int(loc_mask.sum())
     modified = modified[loc_mask]
