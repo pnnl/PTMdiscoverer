@@ -1,0 +1,5 @@
+MSRUNID,LABELSAMPLEGROUP,MSRUN,Phenotype
+1,redox,PPI_Se_Circadian_Redox_p1_QC_Trap_DDA_Marge_21Feb24_BEHCoA-24-02-12,Mostly no perturbation
+2,redox,PPI_Se_Circadian_Redox_p2_QC_Trap_DDA_Marge_21Feb24_BEHCoA-24-02-12,Mostly light disturbance
+3,global,PPI_Se_Circadian_Global_p1_QC_Trap_DDA_Marge_21Feb24_BEHCoA-24-02-12,Mostly no perturbation
+4,global,PPI_Se_Circadian_Global_p2_QC_Trap_DDA_Marge_21Feb24_BEHCoA-24-02-12,Mostly light disturbance
