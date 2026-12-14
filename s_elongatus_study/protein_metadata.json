@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "proteins": [
+        {
+            "uniprot_id": "Q9R6W2",
+            "name": "Glyceraldehyde-3-phosphate dehydrogenase",
+            "delta_mass_file": "Q9R6W2_delta-masses.csv"
+        },
+        {
+            "uniprot_id": "Q6BBK3",
+            "name": "CP12",
+            "delta_mass_file": "Q6BBK3_delta-masses.csv"
+        },
+        {
+            "uniprot_id": "Q9LBV7",
+            "name": "Phosphoribulokinase",
+            "delta_mass_file": "Q9LBV7_delta-masses.csv"
+        }
+    ]
+}

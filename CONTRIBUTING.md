@@ -35,6 +35,13 @@ uv run mypy .
 uv run pytest -q
 ```
 
+Optional test tiers (deselected by default):
+
+```bash
+uv run pytest -m integration -v   # end-to-end CLI against the example fixture, LLM stubbed
+uv run pytest -m llm -v           # live model call; needs OPENAI_API_KEY (OPENAI_MODEL / OPENAI_BASE_URL optional, read from .env)
+```
+
 If you changed ADEPT code or dependencies, also run:
 
 ```bash

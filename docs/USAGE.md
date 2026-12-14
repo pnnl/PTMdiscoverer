@@ -141,7 +141,7 @@ Analyze the aggregated CSV ptm_studies/example_study/output/aggregated_predictio
 
 1. Inference reads `protein_metadata.json` from the current working directory or the supplied `base_data_folder`.
 2. If a protein's delta-mass CSV is missing, PTMdiscoverer attempts extraction from `dataset_labels.csv` and `Results_MSFragger/<run>/psm.tsv`.
-3. Extraction keeps rows with probability `> 0.9`, zero missed cleavages, delta mass `> 10`, and unique / stronger localization.
+3. Extraction keeps rows with probability `> 0.9`, zero missed cleavages, delta mass `> 10`, and stronger localization (best-position ions `>=` and score `>` the second-best). Multi-site localizations are kept, using the first listed site (e.g. `T13;T14;N15` → `T13`) as the representative position.
 4. If extraction finds no qualifying rows for a protein, that protein is skipped and no placeholder file is created.
 5. When new delta-mass CSVs are generated, `protein_metadata.json` is updated, so it should remain under version control.
 

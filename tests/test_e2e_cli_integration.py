@@ -25,31 +25,30 @@ tests/fixtures/example_study/
     P99001_delta-masses.csv        4 pre-extracted rows (2 peptides × 2 runs)
     Results_MSFragger/
         1/psm.tsv                  6 rows: 3 pass all filters, 3 intentionally fail
-        2/psm.tsv                  4 rows: 3 pass all filters, 1 intentionally fails
+        2/psm.tsv                  4 rows: all pass (row 4 is a multi-site localization)
 
 Intentional filter failures in the PSM files
 ---------------------------------------------
 Run 1, row 4  AVMGDLTPK  Delta.Mass=5.003     → fails Delta.Mass > 10.0
 Run 1, row 5  ARFMTPVEK  Probability=0.80     → fails Probability > 0.9
 Run 1, row 6  FLQTEVMRK  MissedCleavages=1    → fails Number.of.Missed.Cleavages == 0
-Run 2, row 4  SVTMEPQAK  NumberBestPositions=2 → fails localization uniqueness == 1
+
+Run 2, row 4  SVTMEPQAK  NumberBestPositions=2 → multi-site, but passes the ions/score
+              competition filters, so it is retained (first site M5 → protein position 165)
 """
 
 from __future__ import annotations
 
 import io
 import json
-import os
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any, cast
 
 import pandas as pd
 import pytest
-from dotenv import load_dotenv
 
 import ptmdiscoverer.cli as cli
-from ptmdiscoverer.inference import run_and_aggregate_multiple_inferences, run_inference
 
 # ---------------------------------------------------------------------------
 # Location of the committed example fixture
@@ -86,8 +85,8 @@ def _fake_run_inference(
     base_url: str | None,
 ) -> dict[str, Any]:
     """Stub that writes minimal prediction artefacts without calling an LLM."""
-    from pathlib import Path as _Path
     import datetime
+    from pathlib import Path as _Path
 
     ts = datetime.datetime.now().strftime("%Y-%m-%d-%H-%M-%S-000")
     run_dir = _Path(base_data_folder) / "output" / f"output_{ts}"
@@ -164,26 +163,25 @@ class TestFixtureIntegrity:
             (frame["Number.of.Missed.Cleavages"] == 0)
             & (frame["Probability"] > 0.9)
             & (frame["Delta.Mass"] > 10.0)
-            & (frame["Number.Best.Positions"] == 1)
             & (frame["Ions.Best.Position"] >= frame["Ions.Second.Best.Position"])
             & (frame["Score.Best.Position"] > frame["Score.Second.Best.Position"])
         ]
         assert len(passing) == 3, f"Expected 3 passing rows, got {len(passing)}"
 
-    def test_psm_run2_has_four_rows_three_passing(self) -> None:
+    def test_psm_run2_has_four_rows_all_passing(self) -> None:
         tsv = FIXTURE_DIR / "Results_MSFragger" / "2" / "psm.tsv"
         frame = pd.read_csv(tsv, sep="\t")
         frame.columns = frame.columns.str.replace(" ", ".", regex=False)
-        assert len(frame) == 4, "Run 2 should have 4 rows total (3 pass + 1 intentional failure)"
+        assert len(frame) == 4, "Run 2 should have 4 rows total (all pass, one multi-site)"
         passing = frame[
             (frame["Number.of.Missed.Cleavages"] == 0)
             & (frame["Probability"] > 0.9)
             & (frame["Delta.Mass"] > 10.0)
-            & (frame["Number.Best.Positions"] == 1)
             & (frame["Ions.Best.Position"] >= frame["Ions.Second.Best.Position"])
             & (frame["Score.Best.Position"] > frame["Score.Second.Best.Position"])
         ]
-        assert len(passing) == 3, f"Expected 3 passing rows, got {len(passing)}"
+        assert len(passing) == 4, f"Expected 4 passing rows, got {len(passing)}"
+        assert (frame["Number.Best.Positions"] > 1).sum() == 1, "Run 2 should contain one multi-site row"
 
 
 class TestCLIValidateAndList:
@@ -257,7 +255,20 @@ class TestCLIExtract:
         # These peptides come from intentionally failing rows and must not appear
         assert "ARFMTPVEK" not in peptides, "Low-probability row leaked through extraction"
         assert "FLQTEVMRK" not in peptides, "Missed-cleavage row leaked through extraction"
-        assert "SVTMEPQAK" not in peptides, "Multi-site row leaked through extraction"
+
+    def test_extract_p99002_keeps_multisite_row(self, tmp_path: Path) -> None:
+        """Multi-site rows that win localization competition are retained using their first site."""
+        import shutil
+
+        study_copy = tmp_path / "study"
+        shutil.copytree(FIXTURE_DIR, study_copy)
+
+        _, payload, _ = _run_cli(["extract", str(study_copy), "P99002"])
+        rows = [row for row in payload.get("preview", []) if row["Peptide"] == "SVTMEPQAK"]
+        assert len(rows) == 1, "Multi-site row passing competition filters should be extracted"
+        assert rows[0]["Best.Positions"] == "M5"
+        # Protein.Start=161, site 5 -> 161 + 5 - 1 = 165
+        assert rows[0]["Positions.In.Protein"] == 165.0
 
 
 class TestCLIRun:
@@ -475,78 +486,3 @@ class TestCLIAnalyze:
         assert exit_code == 0
         assert payload["analysis_mode"] == "aggregated_csv"
         assert Path(payload["output"]["summary_json"]).is_file()
-
-
-# ---------------------------------------------------------------------------
-# Live LLM tier — requires OPENAI_API_KEY
-# Run with:  uv run pytest -m llm -v
-# ---------------------------------------------------------------------------
-
-# Load .env once at import time so os.getenv picks it up for the skipif check.
-load_dotenv(Path(__file__).parent.parent / ".env", override=False)
-
-_REQUIRED_PREDICTION_COLS = {
-    "PEPTIDE",
-    "PTM.NAME",
-    "PTM.DeltaMass",
-    "PTM.Protein.Position",
-}
-
-
-@pytest.mark.llm
-@pytest.mark.skipif(
-    not os.getenv("OPENAI_API_KEY"),
-    reason="OPENAI_API_KEY not set — skipping live LLM test",
-)
-class TestLLMInference:
-    """Live LLM call against the example fixture.
-
-    No monkeypatching of the LLM layer.  The test only validates structure
-    (file existence, required schema columns).
-
-    Run with::
-
-        uv run pytest -m llm -v
-    """
-
-    def test_run_produces_valid_prediction_schema(self, tmp_path: Path) -> None:
-        """Call ``ptmdiscoverer run`` with a real LLM and verify output schema."""
-        import shutil
-
-        study_copy = tmp_path / "study"
-        shutil.copytree(FIXTURE_DIR, study_copy)
-
-        model_name = os.getenv("OPENAI_MODEL", "gpt-4o")
-        # base_url is optional; pass only when explicitly configured
-        extra_args: list[str] = []
-        if os.getenv("OPENAI_BASE_URL"):
-            extra_args += ["--base-url", os.environ["OPENAI_BASE_URL"]]
-
-        exit_code, run_payload, stderr_str = _run_cli(["run", str(study_copy), "--model", model_name, *extra_args])
-        assert exit_code == 0, f"ptmdiscoverer run failed:\n{stderr_str}"
-
-        run_dir = Path(run_payload["run_dir"])
-        assert run_dir.is_dir(), "run_dir was not created"
-
-        prediction_csvs = list(run_dir.glob("*.csv"))
-        assert prediction_csvs, "No prediction CSV files produced under run_dir"
-
-        non_empty_found = False
-        for csv_path in prediction_csvs:
-            df = pd.read_csv(csv_path)
-            if df.empty:
-                continue
-            non_empty_found = True
-            missing = _REQUIRED_PREDICTION_COLS - set(df.columns)
-            assert not missing, f"{csv_path.name} is missing required columns: {missing}"
-            assert df["PTM.NAME"].notna().all(), f"{csv_path.name}: PTM.NAME contains null values"
-            assert (df["PTM.DeltaMass"] != 0).any(), f"{csv_path.name}: all PTM.DeltaMass values are zero"
-
-        assert non_empty_found, "All prediction CSVs are empty — real LLM call may have failed silently"
-
-        # Validate that the analyze subcommand can consume the run output.
-        exit_code_analyze, analyze_payload, analyze_stderr = _run_cli(
-            ["analyze", "--run-dir", str(run_dir), "--no-plots"]
-        )
-        assert exit_code_analyze == 0, f"ptmdiscoverer analyze failed:\n{analyze_stderr}"
-        assert Path(analyze_payload["output"]["summary_json"]).is_file()

@@ -43,9 +43,10 @@ def extract_delta_masses(
         3. Filter: (a) zero missed cleavages, (b) Probability > min_probability,
            (c) Protein.ID matches target.
         4. Keep rows with Delta.Mass > min_delta_mass.
-        5. Localization confidence filters: Number.Best.Positions == 1 AND
-           Ions.Best.Position >= Ions.Second.Best.Position AND
-           Score.Best.Position > Score.Second.Best.Position.
+        5. Localization confidence filters: Ions.Best.Position >= Ions.Second.Best.Position
+           AND Score.Best.Position > Score.Second.Best.Position. Multi-site rows
+           (Number.Best.Positions > 1) are retained; Best.Positions is reduced to its
+           first ';'-separated site (e.g. "T13;T14;N15" -> "T13").
         6. Round Delta.Mass to 3 decimals, sort for determinism, drop duplicates,
            compute retention time minutes (RT).
         7. Derive absolute protein position if Protein.Start is present.
@@ -54,8 +55,9 @@ def extract_delta_masses(
         DataFrame (possibly empty) with curated modification events.
 
     Limitations / Gotchas:
-        * Only the FIRST numeric token in Best.Positions is used (multi-site strings like
-          "3,7 (S,T)" are simplified to 3).
+        * For multi-site rows (Number.Best.Positions > 1), only the FIRST listed site is
+          kept as the representative site (e.g. "T13;T14;N15" -> "T13", index 13); the
+          alternative candidate sites are not reported.
         * Does not disambiguate peptides occurring multiple times in a protein; relies on
           MSFragger's Protein.Start to reflect the chosen mapping.
         * Silent (now warned) skips occur for missing psm.tsv files per run.
@@ -111,16 +113,19 @@ def extract_delta_masses(
     modified = psms[psms["Delta.Mass"] > min_delta_mass]
     # Track localization pruning for transparency
     before_loc = len(modified)
-    loc_mask = (
-        (modified["Number.Best.Positions"] == 1)
-        & (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"])
-        & (modified["Score.Best.Position"] > modified["Score.Second.Best.Position"])
+    loc_mask = (modified["Ions.Best.Position"] >= modified["Ions.Second.Best.Position"]) & (
+        modified["Score.Best.Position"] > modified["Score.Second.Best.Position"]
     )
     pruned = before_loc - int(loc_mask.sum())
-    modified = modified[loc_mask]
+    modified = modified[loc_mask].copy()
+    # Multi-site rows list candidate sites separated by ';' -> keep the first as representative.
+    best_positions = modified["Best.Positions"]
+    modified["Best.Positions"] = best_positions.where(
+        best_positions.isna(), best_positions.astype(str).str.split(";").str[0].str.strip()
+    )
     if pruned > 0:
         logger.warning(
-            "extract_delta_masses: pruned %d row(s) due to multi-site or weaker localization (protein %s)",
+            "extract_delta_masses: pruned %d row(s) due to weaker localization (protein %s)",
             pruned,
             protein_id,
         )
@@ -148,7 +153,8 @@ def extract_delta_masses(
     modified["RT"] = modified["Retention"] / 60.0
 
     # Derive modification position within full protein sequence when Protein.Start present.
-    # Best.Positions examples: "15 M", "7 S", "3,7 (S,T)" -> extract first integer as representative site.
+    # Best.Positions examples: "M3", "S1", "T13" (already reduced from "T13;T14;N15") -> extract
+    # the first integer as the peptide-relative site index.
     if "Protein.Start" in modified.columns:
         # Protein.Start is 1-based, Best.Positions positional integers are 1-based within peptide.
         with_start = modified["Protein.Start"].astype(int)
