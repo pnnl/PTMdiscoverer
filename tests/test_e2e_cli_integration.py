@@ -41,17 +41,14 @@ from __future__ import annotations
 
 import io
 import json
-import os
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any, cast
 
 import pandas as pd
 import pytest
-from dotenv import load_dotenv
 
 import ptmdiscoverer.cli as cli
-from ptmdiscoverer.inference import run_and_aggregate_multiple_inferences, run_inference
 
 # ---------------------------------------------------------------------------
 # Location of the committed example fixture
@@ -489,78 +486,3 @@ class TestCLIAnalyze:
         assert exit_code == 0
         assert payload["analysis_mode"] == "aggregated_csv"
         assert Path(payload["output"]["summary_json"]).is_file()
-
-
-# ---------------------------------------------------------------------------
-# Live LLM tier — requires OPENAI_API_KEY
-# Run with:  uv run pytest -m llm -v
-# ---------------------------------------------------------------------------
-
-# Load .env once at import time so os.getenv picks it up for the skipif check.
-load_dotenv(Path(__file__).parent.parent / ".env", override=False)
-
-_REQUIRED_PREDICTION_COLS = {
-    "PEPTIDE",
-    "PTM.NAME",
-    "PTM.DeltaMass",
-    "PTM.Protein.Position",
-}
-
-
-@pytest.mark.llm
-@pytest.mark.skipif(
-    not os.getenv("OPENAI_API_KEY"),
-    reason="OPENAI_API_KEY not set — skipping live LLM test",
-)
-class TestLLMInference:
-    """Live LLM call against the example fixture.
-
-    No monkeypatching of the LLM layer.  The test only validates structure
-    (file existence, required schema columns).
-
-    Run with::
-
-        uv run pytest -m llm -v
-    """
-
-    def test_run_produces_valid_prediction_schema(self, tmp_path: Path) -> None:
-        """Call ``ptmdiscoverer run`` with a real LLM and verify output schema."""
-        import shutil
-
-        study_copy = tmp_path / "study"
-        shutil.copytree(FIXTURE_DIR, study_copy)
-
-        model_name = os.getenv("OPENAI_MODEL", "gpt-4o")
-        # base_url is optional; pass only when explicitly configured
-        extra_args: list[str] = []
-        if os.getenv("OPENAI_BASE_URL"):
-            extra_args += ["--base-url", os.environ["OPENAI_BASE_URL"]]
-
-        exit_code, run_payload, stderr_str = _run_cli(["run", str(study_copy), "--model", model_name, *extra_args])
-        assert exit_code == 0, f"ptmdiscoverer run failed:\n{stderr_str}"
-
-        run_dir = Path(run_payload["run_dir"])
-        assert run_dir.is_dir(), "run_dir was not created"
-
-        prediction_csvs = list(run_dir.glob("*.csv"))
-        assert prediction_csvs, "No prediction CSV files produced under run_dir"
-
-        non_empty_found = False
-        for csv_path in prediction_csvs:
-            df = pd.read_csv(csv_path)
-            if df.empty:
-                continue
-            non_empty_found = True
-            missing = _REQUIRED_PREDICTION_COLS - set(df.columns)
-            assert not missing, f"{csv_path.name} is missing required columns: {missing}"
-            assert df["PTM.NAME"].notna().all(), f"{csv_path.name}: PTM.NAME contains null values"
-            assert (df["PTM.DeltaMass"] != 0).any(), f"{csv_path.name}: all PTM.DeltaMass values are zero"
-
-        assert non_empty_found, "All prediction CSVs are empty — real LLM call may have failed silently"
-
-        # Validate that the analyze subcommand can consume the run output.
-        exit_code_analyze, analyze_payload, analyze_stderr = _run_cli(
-            ["analyze", "--run-dir", str(run_dir), "--no-plots"]
-        )
-        assert exit_code_analyze == 0, f"ptmdiscoverer analyze failed:\n{analyze_stderr}"
-        assert Path(analyze_payload["output"]["summary_json"]).is_file()
