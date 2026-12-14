@@ -8,12 +8,13 @@ dependencies = [
     "matplotlib>=3.10.6",
     "openai>=1.106.1",
     "pandas>=2.3.2",
+    "python-dotenv>=1.0.0",
 ]
 
 [project.optional-dependencies]
 # Standalone PTMdiscoverer MCP server (lightweight, no agentic framework)
 mcp = [
-    "mcp[cli]>=1.6.0",
+    "mcp[cli]>=1.6.0,<2",  # mcp 2 moved FastMCP (mcp.server.fastmcp)
 ]
 # Jupyter notebook extras for data exploration
 notebook = [
@@ -28,11 +29,12 @@ notebook = [
 # Install with:  uv pip install -e ".[adept]"
 adept = [
     "fastmcp>=2.6.0",
-    "mcp",
+    "mcp<2",
     "litellm>=1.83.0",
-    "langchain>=0.3.0",
-    "langchain-openai",
-    "langchain-community",
+    # Pinned below 1.0: langchain 1.x removed AgentExecutor / create_openai_tools_agent
+    "langchain>=0.3.0,<1",
+    "langchain-openai<1",
+    "langchain-community<1",
     "streamlit>=1.20.0",
     "aiosqlite>=0.17.0",
     "chromadb>=1.0.12",
@@ -146,3 +148,8 @@ markers = [
     "slow: slow-running tests (deselect with -m 'not slow')",
     "llm: live LLM API call tests (requires OPENAI_API_KEY; run with: pytest -m llm)",
 ]
+
+[tool.uv]
+# Keep chromadb's OpenTelemetry exporter in lockstep with opentelemetry-api; without this the
+# resolver can backtrack to exporter 1.15, which drags protobuf down to a vulnerable 4.x.
+constraint-dependencies = ["opentelemetry-exporter-otlp-proto-grpc>=1.40", "protobuf>=6"]
