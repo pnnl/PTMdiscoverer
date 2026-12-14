@@ -24,19 +24,23 @@ uv sync --extra adept
 ## Quick start
 
 Using PTMdiscoverer's validate, run, and analyze commands on example test data:
+
 ```bash
 export OPENAI_API_KEY=your_key
-export OPENAI_MODEL=your_model_name
-export OPENAI_BASE_URL=your_base_url 
+export OPENAI_MODEL=your_model_name   # optional, defaults to gpt-4o
+export OPENAI_BASE_URL=your_base_url  # optional, any OpenAI-compatible endpoint
 
 uv run ptmdiscoverer validate tests/fixtures/example_study
 
-uv run ptmdiscoverer run     tests/fixtures/example_study  
+uv run ptmdiscoverer run tests/fixtures/example_study
 
 uv run ptmdiscoverer analyze --run-dir tests/fixtures/example_study/output/output_<timestamp>
 ```
-note: the environment variables can also be set in a .env file instead of exported directly. 
-See the `env.template`
+
+Instead of exporting, you can put these variables in a `.env` file (copy `.env.template`). The CLI loads the
+first `.env` found in or above the current directory; exported variables take precedence.
+Other commands: `list` (proteins in a study), `extract` (delta masses for one protein), and `results`
+(inspect run outputs). Run `uv run ptmdiscoverer --help` for details.
 
 For the browser UI:
 
@@ -45,7 +49,14 @@ cp .env.template .env   # fill in INTERNAL_LLM_* vars
 ./scripts/start-app.sh  # opens http://localhost:8501
 ```
 
-→ **[Full usage guide](docs/USAGE.md)** — CLI reference, app workflow, data requirements, and development setup. Also see the  **[API docs](docs/api)**
+→ **[Full usage guide](docs/USAGE.md)** — CLI reference, app workflow, data requirements, and development setup.
+
+**API docs** are generated with [pdoc](https://pdoc.dev) into [`docs/api`](docs/api). To browse them, open
+`docs/api/index.html` locally, or serve them with live reload at http://localhost:8080:
+
+```bash
+uv run --extra adept pdoc ptmdiscoverer agentic_framework_pkg
+```
 
 ## Acknowledgements
 

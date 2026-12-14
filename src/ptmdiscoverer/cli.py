@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from typing import Any
 
 import pandas as pd
+from dotenv import find_dotenv, load_dotenv
 
 from .inference import (
     assess_study_folder,
@@ -40,6 +41,14 @@ def _describe_run(args: argparse.Namespace, model: str) -> str:
         f"Starting PTM inference for study folder '{args.study_folder}' with model '{model}' "
         f"and {args.n_runs} {run_word}. Runtime depends on the model, prompt size, and number of runs..."
     )
+
+
+def _load_env_file() -> None:
+    """Load a ``.env`` file found by searching upward from the current directory.
+
+    Variables already set in the environment take precedence over the file.
+    """
+    load_dotenv(find_dotenv(usecwd=True), override=False)
 
 
 def _default_model() -> str:
@@ -172,7 +181,8 @@ def build_parser() -> argparse.ArgumentParser:
         prog="ptmdiscoverer",
         description=(
             "Run PTMdiscoverer without Docker, MCP, or the ADEPT app. "
-            "For inference commands, set OPENAI_API_KEY and optionally OPENAI_BASE_URL in your shell. "
+            "For inference commands, set OPENAI_API_KEY and optionally OPENAI_BASE_URL in your shell "
+            "or in a .env file in (or above) the current directory. "
             "Use --model on the run command to choose the inference model."
         ),
     )
@@ -288,6 +298,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    if argv is None:
+        # Console-script invocation: honor a local .env. In-process callers (tests,
+        # notebooks) pass argv explicitly and manage their own environment.
+        _load_env_file()
     parser = build_parser()
     args = parser.parse_args(argv)
 
