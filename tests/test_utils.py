@@ -153,3 +153,54 @@ def test_select_columns_subset(tmp_path: Path) -> None:
     # Ensure default column selection still includes Peptide/Delta.Mass when not specifying subset
     df_default = extract_delta_masses("P12345", msruns, base_path=str(tmp_path))
     assert {"Peptide", "Delta.Mass"}.issubset(df_default.columns)
+
+
+@pytest.mark.unit
+def test_multisite_row_kept_with_first_position(tmp_path: Path) -> None:
+    """Multi-site rows passing competition filters are kept; first ';' site is representative."""
+    msruns = pd.DataFrame({"MSRUNID": [1]})
+    run_dir = tmp_path / "Results_MSFragger" / "1"
+    run_dir.mkdir(parents=True)
+    multisite = make_psm_rows(**{"Best.Positions": "T13; T14;N15", "Number.Best.Positions": 3})
+    write_psm(run_dir / "psm.tsv", [multisite])
+
+    df = extract_delta_masses("P12345", msruns, base_path=str(tmp_path))
+    assert len(df) == 1
+    assert df.iloc[0]["Best.Positions"] == "T13"
+    # Protein.Start=100, site 13 -> 100 + 13 - 1 = 112
+    assert df.iloc[0]["Positions.In.Protein"] == 112.0
+
+
+@pytest.mark.unit
+def test_multisite_row_still_subject_to_competition_filters(tmp_path: Path) -> None:
+    """Multi-site rows that lose the ions/score competition are pruned like single-site rows."""
+    msruns = pd.DataFrame({"MSRUNID": [1]})
+    run_dir = tmp_path / "Results_MSFragger" / "1"
+    run_dir.mkdir(parents=True)
+    weak = make_psm_rows(
+        **{
+            "Best.Positions": "S2;S4",
+            "Number.Best.Positions": 2,
+            "Score.Best.Position": 5.0,
+            "Score.Second.Best.Position": 10.0,
+        }
+    )
+    write_psm(run_dir / "psm.tsv", [weak])
+
+    df = extract_delta_masses("P12345", msruns, base_path=str(tmp_path))
+    assert df.empty
+
+
+@pytest.mark.unit
+def test_multisite_and_single_site_dedupe_on_representative_site(tmp_path: Path) -> None:
+    """A multi-site row whose first site matches a single-site row collapses to one event."""
+    msruns = pd.DataFrame({"MSRUNID": [1]})
+    run_dir = tmp_path / "Results_MSFragger" / "1"
+    run_dir.mkdir(parents=True)
+    single = make_psm_rows(Spectrum="single", **{"Best.Positions": "M3"})
+    multi = make_psm_rows(Spectrum="multi", **{"Best.Positions": "M3;M5", "Number.Best.Positions": 2})
+    write_psm(run_dir / "psm.tsv", [single, multi])
+
+    df = extract_delta_masses("P12345", msruns, base_path=str(tmp_path))
+    assert len(df) == 1
+    assert df.iloc[0]["Best.Positions"] == "M3"
