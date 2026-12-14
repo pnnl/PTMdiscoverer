@@ -33,6 +33,8 @@ adept = [
     "litellm>=1.83.0",
     # Pinned below 1.0: langchain 1.x removed AgentExecutor / create_openai_tools_agent
     "langchain>=0.3.0,<1",
+    # >=0.3.81: fixes CVE-2025-68664 ("LangGrinch", critical serialization injection / secret extraction)
+    "langchain-core>=0.3.81,<1",
     "langchain-openai<1",
     "langchain-community<1",
     "streamlit>=1.20.0",
