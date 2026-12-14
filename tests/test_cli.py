@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from typing import Any, cast
@@ -159,3 +160,34 @@ def test_cli_analyze_writes_report_from_aggregated_csv(tmp_path: Path) -> None:
     assert payload["output"]["plots"] == []
     assert Path(payload["output"]["summary_json"]).is_file()
     assert stderr_text == ""
+
+
+def test_cli_loads_dotenv_from_cwd_without_overriding_exported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Console-script invocation reads .env from the cwd; exported variables take precedence."""
+    (tmp_path / ".env").write_text("OPENAI_MODEL=model-from-dotenv\nOPENAI_BASE_URL=https://dotenv.example/v1\n")
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    monkeypatch.chdir(nested)  # .env is found by searching upward from the cwd
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://exported.example/v1")
+
+    cli._load_env_file()
+
+    assert os.environ["OPENAI_MODEL"] == "model-from-dotenv"
+    assert os.environ["OPENAI_BASE_URL"] == "https://exported.example/v1"
+    monkeypatch.delenv("OPENAI_MODEL", raising=False)
+
+
+def test_cli_main_loads_dotenv_only_for_console_invocation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """main() with no argv (console script) loads .env; in-process calls with argv do not."""
+    calls: list[bool] = []
+    monkeypatch.setattr(cli, "_load_env_file", lambda: calls.append(True))
+    study = make_test_study(tmp_path)
+
+    _run_cli(["validate", str(study)])
+    assert calls == []
+
+    monkeypatch.setattr("sys.argv", ["ptmdiscoverer", "validate", str(study)])
+    with redirect_stdout(io.StringIO()):
+        cli.main()
+    assert calls == [True]

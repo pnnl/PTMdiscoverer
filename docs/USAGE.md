@@ -9,6 +9,8 @@
 3. `OPENAI_MODEL` — optional; sets the default model so `--model` does not need to be passed on the command line. Falls back to `gpt-4o` if unset.
 4. `OPENAI_BASE_URL` — optional; override the API endpoint for non-OpenAI providers
 
+These can be exported in your shell or placed in a `.env` file (see `.env.template`). The `ptmdiscoverer` CLI loads the first `.env` found in or above the current directory; exported variables take precedence.
+
 Install `uv` if needed:
 
 ```bash

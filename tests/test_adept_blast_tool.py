@@ -11,12 +11,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-# Mock heavy transitive deps (chromadb) before importing the tool module.
-# state_manager is imported by blastq_tool but not exercised in our tests
-# (we mock the session helpers directly).
+# state_manager (which pulls in chromadb) is imported by blastq_tool but not exercised
+# in our tests (we mock the session helpers directly), so stub it before import.
+# Do NOT stub chromadb itself in sys.modules: that leaks a global MagicMock into other
+# test modules (e.g. the real vector_store_manager) and breaks them under pytest >= 9.
 _state_mgr_mock = MagicMock()
 _state_mgr_mock.create_session_if_not_exists = AsyncMock()
-sys.modules.setdefault("chromadb", MagicMock())
 sys.modules.setdefault("agentic_framework_pkg.mcp_server.state_manager", _state_mgr_mock)
 
 
