@@ -39,7 +39,7 @@ jobs:
 
       # actions/upload-pages-artifact@v3.0.1 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@6573c2420fb28db9fbdd575e9bdecbe74cbfae25
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: 'docs/api'
 
