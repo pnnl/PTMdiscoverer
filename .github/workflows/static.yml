@@ -37,9 +37,9 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
 
-      # actions/upload-pages-artifact@v3.0.1
+      # actions/upload-pages-artifact@v3.0.1 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda996908667
+        uses: actions/upload-pages-artifact@6573c2420fb28db9fbdd575e9bdecbe74cbfae25
         with:
           path: 'docs/api'
 
