@@ -25,13 +25,16 @@ uv run ptmdiscoverer analyze --run-dir /tmp/example_study/output/output_<timesta
 `OPENAI_MODEL` (default `gpt-4o`) and `OPENAI_BASE_URL` (any OpenAI-compatible endpoint) are optional.
 Run `uv run ptmdiscoverer --help` for the other commands.
 
-**Browser UI** (requires Docker): `cp .env.template .env`, fill in the `INTERNAL_LLM_*` variables, then run
-`./scripts/start-app.sh` and open http://localhost:8501.
+**Agentic workflow / browser UI:** a multi-tool chat app built on the
+[ADEPT agentic framework](https://github.com/pnnl/adept-agentic-framework-core). It requires Docker. Run
+`cp .env.template .env`, fill in the `INTERNAL_LLM_*` variables, then run `./scripts/start-app.sh` and open
+http://localhost:8501.
 
 ## Documentation
 
 - [Usage guide](docs/USAGE.md): the CLI reference, the app, data requirements, and development setup
 - [API reference](https://pnnl.github.io/PTMdiscoverer/)
+- [ADEPT agentic framework](https://github.com/pnnl/adept-agentic-framework-core): the framework behind the agentic workflow
 - [*S. elongatus* case study](examples/s_elongatus_study): inputs and MSFragger outputs
 - [Contributing](CONTRIBUTING.md) · [Disclaimer](DISCLAIMER)
 
