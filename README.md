@@ -1,62 +1,44 @@
-
 # PTMdiscoverer
 
 [![CI](https://github.com/pnnl/PTMdiscoverer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pnnl/PTMdiscoverer/actions/workflows/ci.yml)
 [![Security Scan](https://github.com/pnnl/PTMdiscoverer/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/pnnl/PTMdiscoverer/actions/workflows/security.yml)
+[![API docs](https://img.shields.io/badge/docs-API-blue.svg)](https://pnnl.github.io/PTMdiscoverer/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![License: BSD](https://img.shields.io/badge/license-BSD-lightgrey.svg)](LICENSE)
+[![License: BSD-2-Clause](https://img.shields.io/badge/license-BSD--2--Clause-lightgrey.svg)](LICENSE)
 
 LLM-assisted PTM hypothesis generation from proteomics mass spectrometry data. Identifies delta masses in peptide fragmentation patterns and uses an OpenAI-compatible LLM to annotate and interpret them.
 
-## Install
-
-```bash
-# requires uv — https://astral.sh/uv
-uv sync
-```
-
-For the [ADEPT](https://github.com/pnnl/adept-agentic-framework-core) browser UI and full agentic workflow:
-
-```bash
-uv sync --extra adept
-```
-
 ## Quick start
 
-Using PTMdiscoverer's validate, run, and analyze commands on example test data:
+Requires [uv](https://docs.astral.sh/uv/). `run` writes into the study folder, so work on a copy:
 
 ```bash
-export OPENAI_API_KEY=your_key
-export OPENAI_MODEL=your_model_name   # optional, defaults to gpt-4o
-export OPENAI_BASE_URL=your_base_url  # optional, any OpenAI-compatible endpoint
+uv sync
+export OPENAI_API_KEY=your_key        # or put it in .env (see .env.template)
+cp -R tests/fixtures/example_study /tmp/example_study
 
-uv run ptmdiscoverer validate tests/fixtures/example_study
-
-uv run ptmdiscoverer run tests/fixtures/example_study
-
-uv run ptmdiscoverer analyze --run-dir tests/fixtures/example_study/output/output_<timestamp>
+uv run ptmdiscoverer validate /tmp/example_study
+uv run ptmdiscoverer run /tmp/example_study
+uv run ptmdiscoverer analyze --run-dir /tmp/example_study/output/output_<timestamp>
 ```
 
-Instead of exporting, you can put these variables in a `.env` file (copy `.env.template`). The CLI loads the
-first `.env` found in or above the current directory; exported variables take precedence.
-Other commands: `list` (proteins in a study), `extract` (delta masses for one protein), and `results`
-(inspect run outputs). Run `uv run ptmdiscoverer --help` for details.
+`OPENAI_MODEL` (default `gpt-4o`) and `OPENAI_BASE_URL` (any OpenAI-compatible endpoint) are optional.
+Run `uv run ptmdiscoverer --help` for the other commands.
 
-For the browser UI:
+**Browser UI** (requires Docker): `cp .env.template .env`, fill in the `INTERNAL_LLM_*` variables, then run
+`./scripts/start-app.sh` and open http://localhost:8501.
 
-```bash
-cp .env.template .env   # fill in INTERNAL_LLM_* vars
-./scripts/start-app.sh  # opens http://localhost:8501
-```
+## Documentation
 
-→ **[Full usage guide](docs/USAGE.md)** — CLI reference, app workflow, data requirements, and development setup.
+- [Usage guide](docs/USAGE.md): the CLI reference, the app, data requirements, and development setup
+- [API reference](https://pnnl.github.io/PTMdiscoverer/)
+- [*S. elongatus* case study](examples/s_elongatus_study): inputs and MSFragger outputs
+- [Contributing](CONTRIBUTING.md) · [Disclaimer](DISCLAIMER)
 
-**API docs** are generated with [pdoc](https://pdoc.dev) into [`docs/api`](docs/api). To browse them, open
-`docs/api/index.html` locally, or serve them with live reload at http://localhost:8080:
+## Citation
 
-```bash
-uv run --extra adept pdoc ptmdiscoverer agentic_framework_pkg
-```
+- Preprint: [https://doi.org/10.64898/2026.05.01.722279](https://doi.org/10.64898/2026.05.01.722279)
+- Software (Zenodo): [https://doi.org/10.5281/zenodo.20030404](https://doi.org/10.5281/zenodo.20030404)
 
 ## Acknowledgements
 
@@ -68,10 +50,4 @@ Generative AI tools were used to assist with software development.
 
 ## Contact
 
-aivett.bilbao@pnnl.gov · august.george@pnnl.gov, margaret.cheung@pnnl.gov
-
-## Citation
-
-Software for version 1.0: [https://doi.org/10.5281/zenodo.20030405](https://doi.org/10.5281/zenodo.20030405) 
-
-Preprint: [https://doi.org/10.64898/2026.05.01.722279](https://doi.org/10.64898/2026.05.01.722279)
+Aivett Bilbao (aivett.bilbao@pnnl.gov) · August George (august.george@pnnl.gov) · Margaret Cheung (margaret.cheung@pnnl.gov)

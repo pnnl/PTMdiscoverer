@@ -92,7 +92,7 @@ def _make_blast_record(hits):
     return SimpleNamespace(alignments=alignments)
 
 
-# A short *S. elongatus* CikA sensory histidine kinase fragment (Q9R6W2)
+# A short arbitrary protein-like test sequence (not taken from a real UniProt entry)
 SAMPLE_SEQUENCE = "MSDKIIHLTD"
 
 

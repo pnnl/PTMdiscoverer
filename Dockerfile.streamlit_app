@@ -52,7 +52,7 @@ COPY --from=builder /app/pyproject.toml ./pyproject.toml
 COPY --from=builder /app/uv.lock* ./
 
 
-RUN mkdir -p /app/data/temp_uploads 
+RUN mkdir -p /app/data/temp_uploads
 
 ENV UV_CACHE_DIR=/tmp/.uv_cache_appuser_runtime
 RUN mkdir -p ${UV_CACHE_DIR} && chown -R appuser:appgroup ${UV_CACHE_DIR}

@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # ── Quality checks ──────────────────────────────────────────────────────────
   quality:
@@ -24,17 +28,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: uv sync
+      - name: Install dependencies (adept + mcp extras so mypy can resolve their types)
+        run: uv sync --extra adept --extra mcp
 
       - name: Lint (ruff)
-        run: uv run ruff check . --show-fixes
+        run: uv run ruff check . --no-fix --show-fixes
 
       - name: Format check (ruff)
         run: uv run ruff format --check .
 
       - name: Type-check (mypy)
-        run: uv run mypy src/ptmdiscoverer src/agentic_framework_pkg || true
+        run: uv run mypy src/ptmdiscoverer src/agentic_framework_pkg
 
   # ── Tests ───────────────────────────────────────────────────────────────────
   test:
@@ -119,7 +123,9 @@ jobs:
         run: uv sync --extra adept --extra mcp
 
       - name: Build documentation
-        run: uv run pdoc -o docs/api ptmdiscoverer agentic_framework_pkg
+        env:
+          PYTHONHASHSEED: "0" # stable ordering of set-valued defaults
+        run: uv run pdoc -t docs/pdoc-templates -o docs/api ptmdiscoverer agentic_framework_pkg
 
       - name: Upload docs artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

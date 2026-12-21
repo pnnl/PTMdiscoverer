@@ -1,5 +1,5 @@
-
-data/
+# Local data (repo root only)
+/data/
 __pycache__/
 *.pyc
 *.pyo
@@ -68,7 +68,6 @@ env.bak/
 # Machine learning artifacts
 model/
 *.ckpt
-*.h5
 
 # AWS configs and keys (Make sure to manage these securely!)
 *.pem
@@ -77,6 +76,7 @@ model/
 .aws/credentials
 
 # Config files
+.env
 *.env
 .env.local
 *.ini
@@ -107,10 +107,8 @@ dist/
 *.ilg
 *.ind
 *.lof
-*.log
 *.lot
 *.nav
-*.out
 *.snm
 *.synctex.gz
 *.toc
@@ -121,7 +119,9 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 .coverage
+coverage.xml
 htmlcov/
+pip-audit-report.json
 
 # Tool caches
 .mypy_cache/
@@ -132,5 +132,15 @@ htmlcov/
 # Runtime app data (volume-mounted; not committed)
 data/app_data/
 
-# Docker build artifacts / legacy
-ADEPT/ptmdiscoverer-src/
+# Generated API docs (built and deployed by .github/workflows/static.yml)
+docs/api/
+
+# Files written by `ptmdiscoverer extract` / `run` into example and fixture studies
+examples/**/output/
+examples/**/*_delta-masses.csv
+examples/**/*.json.bak
+tests/fixtures/example_study/output/
+tests/fixtures/example_study/*_delta-masses.csv
+
+# Claude Code local settings
+.claude/
