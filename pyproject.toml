@@ -3,7 +3,7 @@ name = "ptmdiscoverer"
 version = "1.1.0"
 description = "PTMdiscoverer leverages generative AI to accelerate the discovery of post-translational modifications (PTMs) in proteomics experiments. It identifies delta masses in peptide fragmentation patterns from mass spectrometry (MS) data and utilizes a large language model (LLM) for their annotation and interpretation across various phenotypes or experimental conditions."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 license = { file = "LICENSE" }
 authors = [
     { name = "August George" },
