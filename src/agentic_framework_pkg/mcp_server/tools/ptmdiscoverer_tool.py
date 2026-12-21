@@ -70,7 +70,7 @@ def _resolve_protein(proteins: list[dict[str, Any]], uniprot_id: str) -> dict[st
 
 
 # Base directory for PTM study folders inside the container.
-# Matches the volume mount: ./ptm_studies:/app/ptm_studies
+# Matches the docker-compose volume mount: ./data/app_data/ptm_studies:/app/ptm_studies
 _PTM_STUDIES_BASE = os.getenv("PTM_STUDIES_BASE_DIR", "/app/ptm_studies")
 
 
