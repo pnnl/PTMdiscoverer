@@ -219,7 +219,7 @@ async def run_ptm_inference(
     study_folder: str,
     *,
     n_runs: int = 1,
-    model: str = "gpt-4o",
+    model: str | None = None,
 ) -> dict[str, Any]:
     """Run LLM-based PTM inference over all proteins in a study folder.
 
@@ -229,8 +229,10 @@ async def run_ptm_inference(
     Args:
         study_folder: Path to the study directory.
         n_runs: Number of inference runs (default 1). Use >1 for consensus.
-        model: LLM model identifier.
+        model: LLM model identifier. Defaults to the OPENAI_MODEL environment
+            variable, or gpt-4o if that is unset (same as the CLI).
     """
+    model = model or os.environ.get("OPENAI_MODEL") or "gpt-4o"
     try:
         validate_study_folder(study_folder)
     except FileNotFoundError as exc:

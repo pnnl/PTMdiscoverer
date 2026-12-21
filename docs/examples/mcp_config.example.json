@@ -4,6 +4,8 @@
             "command": "uv",
             "args": [
                 "run",
+                "--directory",
+                "/absolute/path/to/PTMdiscoverer",
                 "--extra",
                 "mcp",
                 "ptmdiscoverer-mcp"

@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "PTMdiscoverer"
+abstract: "LLM-assisted PTM hypothesis generation from proteomics mass spectrometry data."
+type: software
+version: 1.1.0
+license: BSD-2-Clause
+repository-code: "https://github.com/pnnl/PTMdiscoverer"
+url: "https://pnnl.github.io/PTMdiscoverer/"
+# Concept DOI: always resolves to the latest archived version on Zenodo.
+doi: 10.5281/zenodo.20030404
+authors:
+  - family-names: George
+    given-names: August
+  - family-names: Mejia-Rodriguez
+    given-names: Daniel
+  - family-names: Li
+    given-names: Xiaolu
+  - family-names: Rigor
+    given-names: Paul
+  - family-names: Cheung
+    given-names: Margaret S.
+  - family-names: Bilbao
+    given-names: Aivett
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.20030404
+    description: "Zenodo concept DOI (all versions)"
+  - type: doi
+    value: 10.5281/zenodo.20030405
+    description: "Zenodo archive of v1.0.0"
+preferred-citation:
+  type: article
+  title: "An LLM-driven pipeline for proteomics-based detection and structural modeling of post-translational modifications"
+  year: 2026
+  publisher:
+    name: "openRxiv"
+  doi: 10.64898/2026.05.01.722279
+  authors:
+    - family-names: George
+      given-names: August
+    - family-names: Mejia-Rodriguez
+      given-names: Daniel
+    - family-names: Li
+      given-names: Xiaolu
+    - family-names: Rigor
+      given-names: Paul
+    - family-names: Cheung
+      given-names: Margaret S.
+    - family-names: Bilbao
+      given-names: Aivett

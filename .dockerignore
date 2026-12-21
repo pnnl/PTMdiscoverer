@@ -1,50 +1,48 @@
-# Root-level .dockerignore used when docker-compose build context is the repo root (..)
-# Keep the build context small: only src/, pyproject.toml, and ADEPT/src/, ADEPT/pyproject.toml
-# are needed by the Dockerfiles.
+# .dockerignore for the repo-root build context used by docker-compose.yaml.
+# The Dockerfiles only need pyproject.toml, uv.lock, README.md, LICENSE and src/.
 
-# Python caches
+# Python caches / build metadata
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .Python
+src/*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.deepeval/
 
 # Virtual environments
 .venv/
 env/
 venv/
 
-# VCS
+# VCS / local tooling
 .git/
 .gitignore
+.github/
+.claude/
+.vscode/
+.idea/
 
 # Test artifacts
-.pytest_cache/
-.mypy_cache/
 htmlcov/
 .coverage
+coverage.xml
 *.log
 
 # Secrets — never bake into image
 .env
 *.env
 
-# Large runtime/data directories (all volume-mounted at runtime)
-data/app_data/
-ADEPT/data/
-ADEPT/data/
-ADEPT/ptmdiscoverer-src/
+# Runtime data (volume-mounted at runtime)
+data/
 
-# ADEPT test files (not needed in image)
-ADEPT/tests/
+# Not needed in the image
 tests/
-
-# Docs
 docs/
-
-# IDE
-.vscode/
-.idea/
+examples/
 
 # SQLite databases
 *.sqlite3

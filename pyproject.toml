@@ -1,15 +1,30 @@
 [project]
 name = "ptmdiscoverer"
-version = "0.1.0"
+version = "1.1.0"
 description = "PTMdiscoverer leverages generative AI to accelerate the discovery of post-translational modifications (PTMs) in proteomics experiments. It identifies delta masses in peptide fragmentation patterns from mass spectrometry (MS) data and utilizes a large language model (LLM) for their annotation and interpretation across various phenotypes or experimental conditions."
 readme = "README.md"
 requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [
+    { name = "August George" },
+    { name = "Daniel Mejia-Rodriguez" },
+    { name = "Xiaolu Li" },
+    { name = "Paul Rigor" },
+    { name = "Margaret S. Cheung" },
+    { name = "Aivett Bilbao" },
+]
 dependencies = [
     "matplotlib>=3.10.6",
     "openai>=1.106.1",
     "pandas>=2.3.2",
     "python-dotenv>=1.0.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/pnnl/PTMdiscoverer"
+Documentation = "https://pnnl.github.io/PTMdiscoverer/"
+Source = "https://github.com/pnnl/PTMdiscoverer"
+Issues = "https://github.com/pnnl/PTMdiscoverer/issues"
 
 [project.optional-dependencies]
 # Standalone PTMdiscoverer MCP server (lightweight, no agentic framework)

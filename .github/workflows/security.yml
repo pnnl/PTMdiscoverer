@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # ── Secrets scan ───────────────────────────────────────────────────────────
   # TruffleHog scans for verified secrets (live credentials) in every commit
@@ -46,11 +50,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install zizmor
-        run: pip install zizmor==1.33.1
+      - name: Set up uv
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: false
 
       - name: Run zizmor
         # Baseline is clean, so findings now fail the job.
-        run: zizmor .github/workflows/
+        # Scan the whole repo so .github/dependabot.yml is audited too.
+        run: uvx zizmor==1.33.1 .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

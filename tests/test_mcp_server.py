@@ -160,6 +160,38 @@ async def test_run_ptm_inference_multiple(tmp_path: Path) -> None:
 
 @pytest.mark.unit
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("env_model", "explicit_model", "expected"),
+    [
+        (None, None, "gpt-4o"),
+        ("env-model", None, "env-model"),
+        ("env-model", "flag-model", "flag-model"),
+    ],
+)
+async def test_run_ptm_inference_model_resolution(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    env_model: str | None,
+    explicit_model: str | None,
+    expected: str,
+) -> None:
+    """Model resolution matches the CLI: explicit model -> OPENAI_MODEL -> gpt-4o."""
+    if env_model is None:
+        monkeypatch.delenv("OPENAI_MODEL", raising=False)
+    else:
+        monkeypatch.setenv("OPENAI_MODEL", env_model)
+    base = make_test_study(tmp_path)
+    kwargs = {} if explicit_model is None else {"model": explicit_model}
+    with (
+        patch.object(mcp_mod, "_get_client", return_value=object()),
+        patch.object(mcp_mod, "run_inference", return_value={}) as run_mock,
+    ):
+        await mcp_mod.run_ptm_inference(study_folder=str(base), n_runs=1, **kwargs)
+    assert run_mock.call_args.kwargs["model"] == expected
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
 async def test_run_ptm_inference_invalid_folder(tmp_path: Path) -> None:
     """run_ptm_inference errors for missing study folder."""
     result = await mcp_mod.run_ptm_inference(study_folder=str(tmp_path / "nope"))

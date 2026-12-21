@@ -183,7 +183,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Run PTMdiscoverer without Docker, MCP, or the ADEPT app. "
             "For inference commands, set OPENAI_API_KEY and optionally OPENAI_BASE_URL in your shell "
             "or in a .env file in (or above) the current directory. "
-            "Use --model on the run command to choose the inference model."
+            "The inference model is taken from --model on the run command, then OPENAI_MODEL, "
+            "then defaults to gpt-4o."
         ),
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
